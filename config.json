@@ -1,0 +1,13 @@
+{
+    "ZKTECO_IP": "192.168.40.81",
+    "ZKTECO_PORT": 4370,
+    "FRAPPE_URL": "https://erp-latihan.siumang.com",
+    "FRAPPE_API_KEY": "f0d8f6b5079f19b",
+    "FRAPPE_API_SECRET": "2ca649af5635bb0",
+    "POLLING_INTERVAL_SECONDS": 30,
+    "SYNC_INTERVAL_SECONDS": 60,
+    "APP_VERSION": "1.0.0",
+    "GITHUB_REPO": "username/repo-name",
+    "GITHUB_TOKEN": "",
+    "AUTO_START": false
+}

@@ -1,0 +1,5 @@
+requests
+pyzk
+packaging
+
+# pyinstaller (diinstal manual saat build)
