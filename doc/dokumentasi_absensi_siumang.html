@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dokumentasi Pemrosesan Data Absensi - ERP Siumang</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --stream-bg: #1a1a2e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--dark);
+            background-color: #f0f4f8;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 20px auto;
+            background: white;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-radius: 12px;
+        }
+
+        header {
+            border-bottom: 4px solid var(--accent);
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            color: var(--primary);
+            font-size: 2.5em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        header p {
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            padding: 25px;
+            border-radius: 8px;
+            background: #fff;
+            border: 1px solid #e1e8ed;
+            position: relative;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            font-size: 1.4em;
+            color: var(--secondary);
+            border-left: 5px solid var(--accent);
+            padding-left: 15px;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+
+        .section-title i {
+            margin-right: 10px;
+            color: var(--accent);
+        }
+
+        /* Storytelling Style */
+        .story-box {
+            background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+            padding: 30px;
+            border-radius: 10px;
+            border: 1px solid #bae6fd;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .story-box::before {
+            content: "\f10d";
+            font-family: "Font Awesome 5 Free";
+            font-weight: 900;
+            position: absolute;
+            top: 10px;
+            left: 15px;
+            font-size: 2em;
+            color: rgba(52, 152, 219, 0.1);
+        }
+
+        /* Real-Time Animation Section */
+        .visualizer-container {
+            background-color: var(--stream-bg);
+            border-radius: 10px;
+            height: 350px;
+            position: relative;
+            overflow: hidden;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .scene {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: white;
+            z-index: 2;
+            width: 120px;
+        }
+
+        .node i {
+            font-size: 3.5em;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px rgba(52, 152, 219, 0.5);
+        }
+
+        .node.machine i { color: #ecf0f1; }
+        .node.app i { color: #3498db; animation: pulse 2s infinite ease-in-out; }
+        .node.erp i { color: #2ecc71; }
+
+        .packet {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #3498db;
+            border-radius: 50%;
+            top: 50%;
+            margin-top: -5px;
+            box-shadow: 0 0 15px #3498db;
+            opacity: 0;
+        }
+
+        @keyframes flow1 {
+            0% { left: 20%; opacity: 0; transform: scale(0.5); }
+            20% { opacity: 1; transform: scale(1.2); }
+            80% { opacity: 1; transform: scale(1); }
+            100% { left: 45%; opacity: 0; transform: scale(0.5); }
+        }
+
+        @keyframes flow2 {
+            0% { left: 55%; opacity: 0; background: #3498db; }
+            20% { opacity: 1; }
+            50% { background: #f1c40f; box-shadow: 0 0 15px #f1c40f; }
+            100% { left: 80%; opacity: 0; }
+        }
+
+        .p1 { animation: flow1 3s infinite linear; }
+        .p2 { animation: flow1 3s infinite linear 1s; }
+        .p3 { animation: flow2 3s infinite linear 0.5s; }
+        .p4 { animation: flow2 3s infinite linear 1.5s; }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); color: #3498db; }
+            50% { transform: scale(1.1); color: #f1c40f; }
+        }
+
+        /* Formula Card */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+            border: 1px solid #eee;
+        }
+
+        .card:hover { transform: translateY(-5px); }
+        .card.in { border-top: 5px solid var(--success); background: #f0fff4; }
+        .card.out { border-top: 5px solid var(--danger); background: #fff5f5; }
+        .card.logic { border-top: 5px solid var(--warning); background: #fffbeb; }
+
+        .formula {
+            font-family: 'Courier New', Courier, monospace;
+            background: rgba(0,0,0,0.07);
+            padding: 12px;
+            border-radius: 6px;
+            display: block;
+            margin: 15px 0;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .data-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75em;
+            background: var(--accent);
+            color: white;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .info-tag {
+            font-size: 0.75em;
+            color: #7f8c8d;
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: inline-block;
+            border: 1px solid #e2e8f0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #eee;
+        }
+
+        th {
+            background: var(--primary);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-size: 0.9em;
+            text-transform: uppercase;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f8fafc; }
+
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 30px;
+            color: #94a3b8;
+            font-size: 0.85em;
+            border-top: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <img src="https://via.placeholder.com/150x50?text=SIUMANG+ERP" alt="Logo" style="margin-bottom:10px;">
+        <h1>Sistem Intelijen Absensi</h1>
+        <p>Engine Pengolah Data Fingerprint ke Employee Checkin v1.0.1</p>
+    </header>
+
+    <!-- STORYTELLING -->
+    <div class="section">
+        <div class="section-title">
+            <i class="fas fa-history"></i>
+            <span>Narasi Sistem: Perjalanan Data</span>
+        </div>
+        <div class="story-box">
+            <p>
+                Setiap hari, ribuan data biometrik mengalir. Saat seorang karyawan menempelkan jari pada mesin pukul <strong>07:15</strong>, aplikasi <strong>Standalone Sync Client</strong> segera bekerja di latar belakang. Ia tidak sekadar memindahkan angka; ia melakukan <em>deep-query</em> ke database ERP Siumang.
+            </p>
+            <p>
+                Sistem menanyakan: <em>"Siapa pemilik ID ini? Apa jadwal shift-nya hari ini? Berapa batas toleransi keterlambatannya?"</em>. Dengan jawaban dari server, Logic Engine menghitung apakah jam tersebut masuk dalam <strong>Jendela Masuk (IN Window)</strong> atau <strong>Jendela Keluar (OUT Window)</strong>. Hasilnya? Data tiba di Cloud sudah dalam bentuk informasi matang (IN/OUT), siap untuk dikonversi menjadi laporan gaji.
+            </p>
+        </div>
+    </div>
+
+    <!-- LIVE ANIMATION -->
+    <div class="section">
+        <div class="section-title">
+            <i class="fas fa-bolt"></i>
+            <span>Visualisasi Real-Time Stream</span>
+        </div>
+        <div class="visualizer-container">
+            <div class="scene">
+                <div class="node machine">
+                    <i class="fas fa-fingerprint"></i>
+                    <div style="font-weight:bold">ZKTeco Device</div>
+                    <div style="font-size:0.7em">Raw Capture</div>
+                </div>
+                <div class="node app">
+                    <i class="fas fa-cog"></i>
+                    <div style="font-weight:bold">Logic Engine</div>
+                    <div style="font-size:0.7em">Processing...</div>
+                </div>
+                <div class="node erp">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <div style="font-weight:bold">ERP Siumang</div>
+                    <div style="font-size:0.7em">Cloud Synced</div>
+                </div>
+                <!-- Animated Packets -->
+                <div class="packet p1"></div><div class="packet p2"></div>
+                <div class="packet p3"></div><div class="packet p4"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIC FORMULA -->
+    <div class="section">
+        <div class="section-title">
+            <i class="fas fa-code"></i>
+            <span>Algoritma Penentuan Log Type</span>
+        </div>
+        <div class="grid">
+            <div class="card logic">
+                <span class="info-tag">Core Logic</span>
+                <h3>Smart State Detection</h3>
+                <p>Sistem mendeteksi status terakhir karyawan hari itu untuk menghindari kesalahan urutan.</p>
+                <ul>
+                    <li><strong>Status: None/OUT</strong> <i class="fas fa-arrow-right"></i> Target: <strong>IN</strong></li>
+                    <li><strong>Status: IN</strong> <i class="fas fa-arrow-right"></i> Target: <strong>OUT</strong></li>
+                </ul>
+            </div>
+            <div class="card in">
+                <span class="info-tag">Shift Entry Window</span>
+                <h3>Kalkulasi Jam Masuk</h3>
+                <p>Karyawan dianggap masuk jika berada dalam rentang toleransi shift.</p>
+                <span class="formula">
+                    Window_Start = Jam_Mulai - begin_check_in<br>
+                    Window_End = Jam_Mulai + allow_late
+                </span>
+            </div>
+            <div class="card out">
+                <span class="info-tag">Shift Exit Window</span>
+                <h3>Kalkulasi Jam Pulang</h3>
+                <p>Mendukung shift lembur dan shift malam (overnight handling).</p>
+                <span class="formula">
+                    Window_Start = Jam_Selesai - allow_early<br>
+                    Window_End = Jam_Selesai + allow_checkout
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MERMAID DIAGRAM -->
+    <div class="section">
+        <div class="section-title">
+            <i class="fas fa-sitemap"></i>
+            <span>Diagram Arsitektur Data</span>
+        </div>
+        <div class="mermaid">
+            graph TD
+                subgraph "Physical Layer"
+                A[Mesin Fingerprint]
+                end
+                
+                subgraph "Sync Client (PC Windows)"
+                B[SDK ZK Connection]
+                C[(Local SQLite)]
+                D{Logic Engine}
+                end
+                
+                subgraph "Cloud ERP Siumang"
+                E[Employee API]
+                F[Shift Type API]
+                G[Checkin API]
+                end
+
+                A -->|Pull Raw Data| B
+                B -->|Save Buffer| C
+                C -->|Process Unsynced| D
+                D -->|Check ID| E
+                D -->|Get Shift| F
+                D -->|POST Determined Log| G
+                
+                style D fill:#3498db,color:#fff,stroke-width:2px
+                style G fill:#2ecc71,color:#fff,stroke-width:2px
+        </div>
+    </div>
+
+    <!-- STEP TABLE -->
+    <div class="section">
+        <div class="section-title">
+            <i class="fas fa-tasks"></i>
+            <span>Urutan Eksekusi Teknis</span>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tahap</th>
+                    <th>Aksi Sistem</th>
+                    <th>Detail Data</th>
+                    <th>Output</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td><strong>Capture</strong></td>
+                    <td>Ambil UID & Timestamp dari Mesin</td>
+                    <td><span class="data-badge">Raw Log</span></td>
+                </tr>
+                <tr>
+                    <td>2</td>
+                    <td><strong>Mapping</strong></td>
+                    <td>Cari <code>attendance_device_id</code> di ERP</td>
+                    <td><span class="data-badge">Employee ID</span></td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td><strong>Extract</strong></td>
+                    <td>Ambil <code>default_shift</code> & <code>Shift Type</code></td>
+                    <td><span class="data-badge">Work Hours</span></td>
+                </tr>
+                <tr>
+                    <td>4</td>
+                    <td><strong>Analyze</strong></td>
+                    <td>Hitung toleransi & Cek duplikat</td>
+                    <td><span class="data-badge" style="background:var(--success)">Determined Log</span></td>
+                </tr>
+                <tr>
+                    <td>5</td>
+                    <td><strong>Finalize</strong></td>
+                    <td>Kirim data ke <code>Employee Checkin</code></td>
+                    <td><span class="data-badge" style="background:var(--primary)">Synced</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <footer>
+        <p>Copyright &copy; 2026 Bijak Technology | ERP Siumang Standalone Integration Tools</p>
+        <p><small>Dokumen ini dihasilkan secara otomatis oleh System Analysis Engine.</small></p>
+    </footer>
+</div>
+
+<script>
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+</script>
+
+</body>
+</html>
