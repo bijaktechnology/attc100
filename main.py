@@ -21,7 +21,8 @@ def load_config():
         "ZKTECO_PORT": 4370,
         "FRAPPE_URL": "https://erp-latihan.siumang.com",
         "FRAPPE_API_KEY": "f0d8f6b5079f19b",
-        "FRAPPE_API_SECRET": "2465b9ce448a10f"
+        "FRAPPE_API_SECRET": "2465b9ce448a10f",
+        "SYNC_INTERVAL_SECONDS": 60 # Added default here for consistency
     }
     if os.path.exists(CONFIG_FILE):
         try:
@@ -40,6 +41,7 @@ ZKTECO_PORT = config['ZKTECO_PORT']
 FRAPPE_URL = config['FRAPPE_URL']
 FRAPPE_API_KEY = config['FRAPPE_API_KEY']
 FRAPPE_API_SECRET = config['FRAPPE_API_SECRET']
+SYNC_INTERVAL_SECONDS = config['SYNC_INTERVAL_SECONDS'] # Get from config
 
 # --- Logging Setup ---
 logging.basicConfig(
@@ -57,9 +59,9 @@ def run_downloader_thread(ip, port):
     downloader = attendance_downloader.AttendanceDownloader(ip, port)
     downloader.run_downloader()
 
-def run_syncer_thread(frappe_url, api_key, api_secret):
+def run_syncer_thread(frappe_url, api_key, api_secret, sync_interval): # Added sync_interval
     syncer = frappe_sync_client.FrappeSyncClient(frappe_url, api_key, api_secret)
-    syncer.run_syncer()
+    syncer.run_syncer(sync_interval) # Pass sync_interval
 
 if __name__ == '__main__':
     logger.info("Starting Attendance C100 Sync Application...")
@@ -81,12 +83,12 @@ if __name__ == '__main__':
     # Create and start the syncer thread
     syncer_thread = threading.Thread(
         target=run_syncer_thread,
-        args=(FRAPPE_URL, FRAPPE_API_KEY, FRAPPE_API_SECRET),
+        args=(FRAPPE_URL, FRAPPE_API_KEY, FRAPPE_API_SECRET, SYNC_INTERVAL_SECONDS), # Added SYNC_INTERVAL_SECONDS
         name="SyncerThread"
     )
     syncer_thread.daemon = True # Allow main program to exit even if this thread is still running
     syncer_thread.start()
-    logger.info(f"Frappe Sync Client Thread started (Frappe URL: {FRAPPE_URL}).")
+    logger.info(f"Frappe Sync Client Thread started (Frappe URL: {FRAPPE_URL}, Sync Interval: {SYNC_INTERVAL_SECONDS}s).") # Updated log message
 
     try:
         # Keep the main thread alive, or join the daemon threads if needed for proper shutdown

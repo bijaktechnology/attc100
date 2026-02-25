@@ -5,6 +5,7 @@ import os
 import sys
 import json
 import subprocess
+from logging.handlers import TimedRotatingFileHandler
 from pystray import Icon, Menu, MenuItem
 from PIL import Image
 
@@ -13,19 +14,29 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 if script_dir not in sys.path:
     sys.path.insert(0, script_dir)
 
-# --- Logging Setup ---
-log_file = "attendance_sync.log"
+# --- Logging Setup with Daily Rotation ---
+log_dir = os.path.join(script_dir, "logs")
+if not os.path.exists(log_dir):
+    os.makedirs(log_dir)
+
+log_file = os.path.join(log_dir, "attendance_sync.log")
 log_format = '%(asctime)s - %(levelname)s - %(message)s'
+
 root_logger = logging.getLogger()
 root_logger.setLevel(logging.INFO)
 
+# Remove existing handlers to avoid duplicates
 for handler in root_logger.handlers[:]:
     root_logger.removeHandler(handler)
 
-file_handler = logging.FileHandler(log_file)
+# Timed Rotating File Handler (midnight rotation, keep 30 days)
+file_handler = TimedRotatingFileHandler(
+    log_file, when="midnight", interval=1, backupCount=30, encoding='utf-8'
+)
 file_handler.setFormatter(logging.Formatter(log_format))
 root_logger.addHandler(file_handler)
 
+# Stream Handler for console output
 stream_handler = logging.StreamHandler(sys.stdout)
 stream_handler.setFormatter(logging.Formatter(log_format))
 root_logger.addHandler(stream_handler)
@@ -64,6 +75,15 @@ class AttendanceTrayApp:
         self.config = load_config()
         self.device_connected = False
         self.current_icon_color = None # 'blue' or 'yellow'
+        
+        # Extract configurations for threads
+        self.zk_ip = self.config['ZKTECO_IP']
+        self.zk_port = self.config['ZKTECO_PORT']
+        self.frappe_url = self.config['FRAPPE_URL']
+        self.frappe_api_key = self.config['FRAPPE_API_KEY']
+        self.frappe_api_secret = self.config['FRAPPE_API_SECRET']
+        self.polling_interval = self.config['POLLING_INTERVAL_SECONDS']
+        self.sync_interval = self.config['SYNC_INTERVAL_SECONDS']
         
         # Load Icons
         self.icons = {}
@@ -105,10 +125,15 @@ class AttendanceTrayApp:
             subprocess.Popen(cmd, shell=True)
 
     def open_log(self, icon, item):
-        if os.path.exists(log_file): os.startfile(log_file)
+        # Open the active log file in the logs folder
+        if os.path.exists(log_file): 
+            if sys.platform == "win32": os.startfile(log_file)
+            else: subprocess.run(["open", log_file])
 
     def open_config(self, icon, item):
-        if os.path.exists(CONFIG_FILE): os.startfile(CONFIG_FILE)
+        if os.path.exists(CONFIG_FILE):
+            if sys.platform == "win32": os.startfile(CONFIG_FILE)
+            else: subprocess.run(["open", CONFIG_FILE])
 
     def quit_app(self, icon, item):
         logger.info(f"Stopping {self.app_name}...")
@@ -131,31 +156,28 @@ class AttendanceTrayApp:
         self.icon = Icon("AttendanceSync", self.icons['blue'], self.app_name, menu)
 
     def run_downloader(self):
-        downloader = attendance_downloader.AttendanceDownloader(
-            self.config['ZKTECO_IP'], self.config['ZKTECO_PORT']
-        )
+        downloader = attendance_downloader.AttendanceDownloader(self.zk_ip, self.zk_port)
         while not self.stop_event.is_set():
-            downloader.fetch_new_attendance()
+            try:
+                downloader.fetch_new_attendance()
+                self.device_connected = downloader.zk.is_connect if downloader.zk else False
+                self.update_tray_icon()
+                status_str = "CONNECTED" if self.device_connected else "DISCONNECTED"
+                logger.info(f"Fingerprint Status Check: {status_str} (IP: {self.zk_ip})")
+            except Exception as e:
+                logger.error(f"Downloader Loop Error: {e}")
             
-            # Update connection status
-            self.device_connected = downloader.zk.is_connect if downloader.zk else False
-            
-            # Change Icon Color
-            self.update_tray_icon()
-            
-            status_str = "CONNECTED" if self.device_connected else "DISCONNECTED"
-            logger.info(f"Fingerprint Status Check: {status_str} (IP: {self.config['ZKTECO_IP']})")
-            
-            interval = self.config.get('POLLING_INTERVAL_SECONDS', 30)
-            for _ in range(interval): 
+            for _ in range(self.polling_interval): 
                 if self.stop_event.is_set(): break
                 time.sleep(1)
 
     def run_syncer(self):
-        syncer = frappe_sync_client.FrappeSyncClient(
-            self.config['FRAPPE_URL'], self.config['FRAPPE_API_KEY'], self.config['FRAPPE_API_SECRET']
-        )
-        syncer.run_syncer()
+        try:
+            syncer = frappe_sync_client.FrappeSyncClient(self.frappe_url, self.frappe_api_key, self.frappe_api_secret)
+            logger.info("Frappe Sync Client starting...")
+            syncer.run_syncer(self.sync_interval)
+        except Exception as e:
+            logger.error(f"Syncer Thread Error: {e}", exc_info=True)
 
     def run(self):
         logger.info(f"Starting {self.app_name}...")
